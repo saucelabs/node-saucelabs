@@ -1,8 +1,7 @@
-import {MockAgent} from 'undici';
+import {MockAgent, FormData} from 'undici';
 import util from 'util';
 import path from 'path';
 import {spawn} from 'child_process';
-import FormData from 'form-data';
 
 import SauceLabs from '../src';
 
@@ -416,10 +415,9 @@ test('should put asset into file as json file', async () => {
 });
 
 test('should allow to upload files', async () => {
-  fs.createReadStream.mockReturnValue({
-    name: '/somefile',
-    path: 'somepath',
-  });
+  const fileBlob = new Blob(['file-content'], {type: 'text/plain'});
+  fs.openAsBlob.mockResolvedValue(fileBlob);
+  const append = jest.spyOn(FormData.prototype, 'append');
 
   const body = {foo: 'bar'};
   apiPool
@@ -447,37 +445,37 @@ test('should allow to upload files', async () => {
     ],
   });
 
-  const {instances} = new FormData();
-  expect(instances[0].append).toHaveBeenCalledTimes(4);
-  expect(instances[0].append).toHaveBeenCalledWith(
-    'file[]',
-    {name: '/somefile', path: 'somepath'},
-    {
-      contentType: 'text/plain',
-      filename: 'log.json',
-      filepath: expect.any(String),
-      knownLength: 123,
-    },
+  expect(fs.openAsBlob).toHaveBeenCalledTimes(2);
+  expect(fs.openAsBlob).toHaveBeenCalledWith(
+    path.join(process.cwd(), 'log.json'),
+    {type: 'text/plain'},
   );
-  expect(instances[0].append).toHaveBeenCalledWith(
+  expect(append).toHaveBeenCalledTimes(4);
+  expect(append).toHaveBeenNthCalledWith(
+    1,
     'file[]',
-    Buffer.from('my-raw-data', 'utf8'),
-    'raw-file.json',
+    fileBlob,
+    path.join(process.cwd(), 'log.json'),
   );
-  expect(instances[0].append).toHaveBeenCalledWith(
+  expect(append).toHaveBeenNthCalledWith(
+    2,
     'file[]',
-    Buffer.from(JSON.stringify({foo: 'bar'})),
-    'foobar.json',
+    fileBlob,
+    path.join(process.cwd(), 'selenium-server.json'),
   );
+  const [, rawBlob, rawName] = append.mock.calls[2];
+  expect(rawName).toBe('raw-file.json');
+  expect(await rawBlob.text()).toBe('my-raw-data');
+  const [, jsonBlob, jsonName] = append.mock.calls[3];
+  expect(jsonName).toBe('foobar.json');
+  expect(jsonBlob.type).toBe('application/json');
+  expect(await jsonBlob.text()).toBe(JSON.stringify({foo: 'bar'}));
 
   expect(result).toEqual(body);
 });
 
 test('should throw if custom error if upload fails', async () => {
-  fs.createReadStream.mockReturnValue({
-    name: '/somefile',
-    path: 'somepath',
-  });
+  fs.openAsBlob.mockResolvedValue(new Blob(['file-content']));
 
   apiPool
     .intercept({
