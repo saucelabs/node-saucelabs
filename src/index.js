@@ -4,8 +4,7 @@ import path from 'path';
 import {spawn} from 'child_process';
 import {stringify as stringifyQuery} from 'querystring';
 
-import {request, Agent, interceptors} from 'undici';
-import FormData from 'form-data';
+import {request, Agent, interceptors, FormData} from 'undici';
 import {camelCase} from 'change-case';
 import {
   getCPUArch,
@@ -541,25 +540,19 @@ export default class SauceLabs {
         const filename = file.startsWith('/')
           ? file
           : path.join(process.cwd(), file);
-        const readStream = fs.createReadStream(filename);
-        const stats = await fs.promises.stat(filename);
+        const blob = await fs.openAsBlob(filename, {type: 'text/plain'});
 
-        body.append('file[]', readStream, {
-          filename: path.basename(file),
-          filepath: filename,
-          contentType: 'text/plain',
-          knownLength: stats.size,
-        });
+        body.append('file[]', blob, filename);
       } else if (
         file &&
         typeof file.filename === 'string' &&
         Buffer.isBuffer(file.data)
       ) {
-        body.append('file[]', file.data, file.filename);
+        body.append('file[]', new Blob([file.data]), file.filename);
       } else if (file && typeof file.filename === 'string') {
         body.append(
           'file[]',
-          Buffer.from(JSON.stringify(file.data)),
+          new Blob([JSON.stringify(file.data)], {type: 'application/json'}),
           file.filename,
         );
       } else {
@@ -573,7 +566,6 @@ export default class SauceLabs {
       const res = await this._request(uri, {
         method,
         body,
-        headers: body.getHeaders(),
         responseType: 'text',
       });
 
