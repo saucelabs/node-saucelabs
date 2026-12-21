@@ -512,6 +512,42 @@ test('should fail if file parameter is invalid', async () => {
   expect(result.message).toContain('Invalid file parameter');
 });
 
+test('should fail if file object has no data', async () => {
+  const api = new SauceLabs({user: 'foo', key: 'bar'});
+  const result = await api
+    .uploadJobAssets('some-id', {
+      files: [{filename: 'log.json'}],
+    })
+    .catch((err) => err);
+
+  expect(result.message).toContain('Invalid file parameter');
+});
+
+test('should set the content type of file objects by extension', async () => {
+  const append = jest.spyOn(FormData.prototype, 'append').mockClear();
+  apiPool
+    .intercept({
+      path: '/v1/testcomposer/jobs/some-id/assets',
+      method: 'PUT',
+    })
+    .reply(200, '{}');
+
+  const api = createApi({user: 'foo', key: 'bar'});
+  await api.uploadJobAssets('some-id', {
+    files: [
+      {filename: 'video.MP4', data: Buffer.from('x')},
+      {filename: 'custom.log', data: {foo: 'bar'}},
+      {filename: 'file.unknown', data: Buffer.from('x')},
+    ],
+  });
+
+  expect(append.mock.calls.map(([, blob]) => blob.type)).toEqual([
+    'video/mp4',
+    'text/plain',
+    'application/octet-stream',
+  ]);
+});
+
 test('should contain expected macos download link', async () => {
   apiPool
     .intercept({

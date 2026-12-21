@@ -12,7 +12,6 @@ jest.setTimeout(150 * 1000); // 150s to allow for the 120s SC ready timeout plus
  */
 jest
   .unmock('https')
-  .unmock('form-data')
   .unmock('yargs')
   .unmock('compressing')
   .unmock('zlib');

@@ -31,6 +31,7 @@ import {
   DEFAULT_SAUCE_CONNECT_VERSION,
   SC_BOOLEAN_CLI_PARAMS,
   DEFAULT_RUNNER_NAME,
+  ASSET_CONTENT_TYPES,
 } from './constants';
 import SauceConnectLoader from './sauceConnectLoader';
 import {SauceConnectManager} from './sauceConnectManager';
@@ -546,15 +547,15 @@ export default class SauceLabs {
       } else if (
         file &&
         typeof file.filename === 'string' &&
-        Buffer.isBuffer(file.data)
+        file.data !== undefined
       ) {
-        body.append('file[]', new Blob([file.data]), file.filename);
-      } else if (file && typeof file.filename === 'string') {
-        body.append(
-          'file[]',
-          new Blob([JSON.stringify(file.data)], {type: 'application/json'}),
-          file.filename,
-        );
+        const data = Buffer.isBuffer(file.data)
+          ? file.data
+          : JSON.stringify(file.data);
+        const type =
+          ASSET_CONTENT_TYPES[path.extname(file.filename).toLowerCase()] ||
+          'application/octet-stream';
+        body.append('file[]', new Blob([data], {type}), file.filename);
       } else {
         throw new Error(
           'Invalid file parameter! Expected either a file path or a file object containing "filename" and "data" property.',
