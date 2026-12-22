@@ -332,3 +332,18 @@ export const SC_PARAMS_TO_STRIP = [
 export const SC_CLOSE_TIMEOUT = 10000;
 export const SC_READY_TIMEOUT = 120000;
 export const SC_HEALTHCHECK_TIMEOUT = 1000;
+
+/**
+ * content types for assets uploaded from memory, by file extension
+ * shortcut: covers common job assets only, add an extension when one is needed
+ */
+export const ASSET_CONTENT_TYPES = {
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.json': 'application/json',
+  '.log': 'text/plain',
+  '.mp4': 'video/mp4',
+  '.png': 'image/png',
+  '.txt': 'text/plain',
+  '.xml': 'application/xml',
+};
